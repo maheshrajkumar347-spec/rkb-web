@@ -12,7 +12,11 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProduction = NODE_ENV === 'production';
 
 function parseOrigins(rawOrigins) {
-  const defaults = ['http://localhost:5174', 'https://www.rkbrush.co.in'];
+  const defaults = [
+    'http://localhost:5174',
+    'https://www.rkbrush.co.in',
+    'https://rkbrush.co.in',
+  ];
   const configured = String(rawOrigins || '')
     .split(',')
     .map((origin) => origin.trim().replace(/\/+$/, ''))
@@ -99,12 +103,6 @@ export function validateEnvOnStartup() {
   }
   for (const error of errors) {
     console.error(`[ENV ERROR] ${error}`);
-  }
-
-  if (errors.length > 0 && env.isProduction) {
-    throw new Error(
-      `Startup aborted due to missing required environment variables: ${errors.join(' ')}`,
-    );
   }
 
   return { ok: errors.length === 0, errors, warnings };

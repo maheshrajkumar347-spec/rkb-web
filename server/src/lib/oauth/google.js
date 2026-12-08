@@ -2,33 +2,48 @@ import crypto from 'node:crypto';
 import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
 import { env } from '../../config/env.js';
 
-export function resolveGoogleRedirectUri(req) {
-  const host = req.get('x-forwarded-host') || req.get('host');
-  const proto = (req.get('x-forwarded-proto') || req.protocol || 'http').split(',')[0].trim();
-
-  if (host) {
-    const candidateOrigin = `${proto}://${host}`;
-    if (env.allowedOrigins.includes(candidateOrigin)) {
-      const candidateUri = `${candidateOrigin}/api/auth/google/callback`;
-      if (env.google.allowedRedirectUris.includes(candidateUri)) {
-        return candidateUri;
-      }
-    }
+function extractOriginFromHeader(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return '';
   }
-
-  return env.google.primaryRedirectUri;
 }
 
 export function resolveFrontendOrigin(req) {
   const host = req.get('x-forwarded-host') || req.get('host');
-  const proto = (req.get('x-forwarded-proto') || req.protocol || 'http').split(',')[0].trim();
+  const proto = (req.get('x-forwarded-proto') || req.protocol || 'http')
+    .split(',')[0]
+    .trim();
+
   if (host) {
     const candidate = `${proto}://${host}`;
     if (env.allowedOrigins.includes(candidate)) {
       return candidate;
     }
   }
+
+  const originHeader = extractOriginFromHeader(req.get('origin'));
+  if (originHeader && env.allowedOrigins.includes(originHeader)) {
+    return originHeader;
+  }
+
+  const refererOrigin = extractOriginFromHeader(req.get('referer'));
+  if (refererOrigin && env.allowedOrigins.includes(refererOrigin)) {
+    return refererOrigin;
+  }
+
   return env.frontendPrimaryOrigin;
+}
+
+export function resolveGoogleRedirectUri(req) {
+  const frontendOrigin = resolveFrontendOrigin(req);
+  const candidateUri = `${frontendOrigin}/api/auth/google/callback`;
+  if (env.google.allowedRedirectUris.includes(candidateUri)) {
+    return candidateUri;
+  }
+  return env.google.primaryRedirectUri;
 }
 
 export function generateOAuthChallenge() {

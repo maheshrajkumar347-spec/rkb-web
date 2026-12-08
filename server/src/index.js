@@ -83,6 +83,10 @@ app.use((err, _req, res, _next) => {
 });
 
 async function startServer() {
+  app.listen(env.port, '0.0.0.0', () => {
+    console.log(`RK Brush Works API listening on http://0.0.0.0:${env.port}`);
+  });
+
   try {
     await runSchemaMigrations();
     await seedAdminCredentials();
@@ -91,10 +95,6 @@ async function startServer() {
     console.error('MySQL startup warning:', err.message);
     console.error('Verify DB_HOST, DB_USER, DB_PASSWORD, and DB_NAME in server/.env');
   }
-
-  app.listen(env.port, () => {
-    console.log(`RK Brush Works API listening on http://localhost:${env.port}`);
-  });
 }
 
 startServer();
