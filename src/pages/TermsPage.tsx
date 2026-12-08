@@ -10,9 +10,9 @@ export function TermsPage() {
     <div className="bg-white">
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <h1 className="text-4xl font-bold text-ink">Terms of Use</h1>
-        <p className="mt-3 text-slate-500">Last updated: {updated}</p>
+        <p className="mt-3 text-sm font-medium text-slate-600">Last updated: {updated}</p>
 
-        <div className="mt-8 space-y-6 leading-relaxed text-slate-600">
+        <div className="mt-8 space-y-6 text-base leading-relaxed text-slate-700">
           <p>
             Catalogue dimensions, materials and images on this website are indicative. Final
             specifications are confirmed in the written quotation issued for your requirement.

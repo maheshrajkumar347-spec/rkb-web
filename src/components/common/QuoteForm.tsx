@@ -20,7 +20,7 @@ interface FormErrors {
 }
 
 const INPUT_CLASS =
-  'w-full h-11 px-4 rounded-xl border border-line bg-white text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition';
+  'w-full h-11 px-4 rounded-xl border border-slate-300 bg-white text-[15px] font-medium text-ink placeholder:font-normal placeholder:text-slate-500 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition';
 
 export function QuoteForm({ product = '', defaultMessage = '', id }: QuoteFormProps) {
   const { showToast } = useShop();
@@ -157,7 +157,7 @@ export function QuoteForm({ product = '', defaultMessage = '', id }: QuoteFormPr
         <h3 className="text-xl font-bold text-ink">
           {product ? `Request a quote: ${product}` : 'Send an inquiry'}
         </h3>
-        <span className="text-xs text-slate-500">Response within 1 business day</span>
+        <span className="text-xs font-medium text-slate-600">Response within 1 business day</span>
       </div>
 
       {submitError && (
@@ -289,13 +289,13 @@ export function QuoteForm({ product = '', defaultMessage = '', id }: QuoteFormPr
           Send inquiry
         </button>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-sm font-medium text-slate-700">
           Direct WhatsApp:{' '}
           <a
             href={whatsappUrl('Hello RK Brush Works, I would like to request a quote.')}
             target="_blank"
             rel="noreferrer"
-            className="font-medium text-brand hover:underline"
+            className="font-semibold text-brand hover:underline"
           >
             {SITE_CONFIG.phone}
           </a>

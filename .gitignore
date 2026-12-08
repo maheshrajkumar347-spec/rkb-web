@@ -1,3 +1,46 @@
-﻿node_modules/
+# Dependencies & Build Outputs
+node_modules/
 dist/
+dist-ssr/
+*.local
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+rkb-web/server/.env
+
+# Database Dumps, Backups, Logs, Keys & Archives
+*.sql
+*.bak
+*.backup
+*.old
+*.orig
+*.log
+*.pem
+*.key
+*.crt
+*.p12
 *.zip
+*.tar
+*.gz
+*.tgz
+*.7z
+*.rar
+backup/
+backups/
+**/backup/
+**/backups/
+npm-debug.log*
+
+# Allow structural migration DDL template (no data/secrets)
+!server/src/schema.sql
+
+# Editor & OS Files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

@@ -104,15 +104,15 @@ export function AboutPage() {
               <dt className="font-heading text-2xl font-bold text-brand">
                 {CATALOG_BRUSHES.length}
               </dt>
-              <dd className="text-xs text-slate-500">Catalogue Brushes</dd>
+              <dd className="text-xs font-medium text-slate-600">Catalogue Brushes</dd>
             </div>
             <div>
               <dt className="font-heading text-2xl font-bold text-brand">{CATEGORIES.length}</dt>
-              <dd className="text-xs text-slate-500">Brush Families</dd>
+              <dd className="text-xs font-medium text-slate-600">Brush Families</dd>
             </div>
             <div>
               <dt className="font-heading text-2xl font-bold text-brand">{INDUSTRIES.length}</dt>
-              <dd className="text-xs text-slate-500">Industries Served</dd>
+              <dd className="text-xs font-medium text-slate-600">Industries Served</dd>
             </div>
           </dl>
         </div>
@@ -139,7 +139,7 @@ export function AboutPage() {
               >
                 <Icon className="h-5 w-5 text-brand" />
                 <h3 className="mt-2.5 text-sm font-semibold text-ink">{title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{desc}</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{desc}</p>
               </div>
             ))}
           </div>

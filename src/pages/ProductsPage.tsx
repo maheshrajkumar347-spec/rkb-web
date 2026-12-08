@@ -44,13 +44,13 @@ function FilterSection({
         <span className="flex items-center gap-2">
           {group.label}
           {selectedCount > 0 && (
-            <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold text-white">
+            <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-xs font-bold text-white">
               {selectedCount}
             </span>
           )}
         </span>
         <ChevronDown
-          className={`h-4 w-4 text-slate-400 transition-transform ${
+          className={`h-4 w-4 text-slate-600 transition-transform ${
             isOpen ? 'rotate-180' : ''
           }`}
         />
@@ -70,7 +70,7 @@ function FilterSection({
                     className="h-4 w-4 rounded accent-brand"
                   />
                   <span className="flex-1">{value}</span>
-                  <span className="text-xs text-slate-400">{count}</span>
+                  <span className="text-xs font-semibold text-slate-600">{count}</span>
                 </label>
               </li>
             );
@@ -176,20 +176,20 @@ export function ProductsPage() {
         >
           <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
             <div className="relative mb-3">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-600" />
               <input
                 value={filterSearch}
                 onChange={(e) => setFilterSearch(e.target.value.toLowerCase())}
                 placeholder="Search filters"
                 aria-label="Search filters"
-                className="h-10 w-full rounded-xl border border-line bg-white pr-8 pl-9 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white pr-8 pl-9 text-sm font-medium text-ink placeholder:font-normal placeholder:text-slate-500 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
               {filterSearch && (
                 <button
                   type="button"
                   aria-label="Clear filter search"
                   onClick={() => setFilterSearch('')}
-                  className="absolute top-1/2 right-2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-surface"
+                  className="absolute top-1/2 right-2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-600 hover:bg-surface hover:text-ink"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -197,7 +197,7 @@ export function ProductsPage() {
             </div>
 
             <div className="flex items-center justify-between pb-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-600">
                 Filters
               </p>
               {hasFilters && (
@@ -226,7 +226,7 @@ export function ProductsPage() {
         <section>
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <div className="relative min-w-[200px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-600" />
               <input
                 value={query}
                 onChange={(e) => {
@@ -235,14 +235,14 @@ export function ProductsPage() {
                 }}
                 placeholder="Search the catalogue"
                 aria-label="Search the catalogue"
-                className="h-11 w-full rounded-xl border border-line bg-white pr-9 pl-10 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                className="h-11 w-full rounded-xl border border-slate-300 bg-white pr-9 pl-10 text-sm font-medium text-ink placeholder:font-normal placeholder:text-slate-500 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
               />
               {query && (
                 <button
                   type="button"
                   aria-label="Clear catalogue search"
                   onClick={() => setQuery('')}
-                  className="absolute top-1/2 right-2.5 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-surface"
+                  className="absolute top-1/2 right-2.5 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-600 hover:bg-surface hover:text-ink"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -296,7 +296,7 @@ export function ProductsPage() {
               <button
                 type="button"
                 onClick={clearAll}
-                className="text-xs text-slate-500 underline hover:text-brand"
+                className="text-xs font-semibold text-slate-700 underline hover:text-brand"
               >
                 Clear all
               </button>
@@ -305,9 +305,9 @@ export function ProductsPage() {
 
           {results.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-line bg-surface py-20 text-center">
-              <PackageSearch className="mx-auto h-10 w-10 text-slate-300" />
-              <p className="mt-3 font-medium text-ink">No products match these filters</p>
-              <p className="text-sm text-slate-500">
+              <PackageSearch className="mx-auto h-10 w-10 text-slate-400" />
+              <p className="mt-3 font-semibold text-ink">No products match these filters</p>
+              <p className="mt-1 text-sm font-medium text-slate-600">
                 Try removing a filter or searching another material.
               </p>
               <button

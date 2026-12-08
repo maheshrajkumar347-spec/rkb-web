@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
+  CheckCircle2,
   ExternalLink,
   FileText,
   Lock,
   LogOut,
   RefreshCw,
   Search,
+  ShieldAlert,
   ShieldCheck,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -34,10 +37,10 @@ function formatDate(iso: string | null): string {
 }
 
 export function AdminDashboardPage() {
-  const { user, token, loading, openLoginModal, logout } = useAuth();
+  const { user, loading, openLoginModal, logout } = useAuth();
   const { showToast } = useShop();
 
-  const [tab, setTab] = useState<DashboardTab>('inquiries');
+  const [tab, setTab] = useState<DashboardTab>('users');
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -45,13 +48,23 @@ export function AdminDashboardPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | InquiryStatus>('all');
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
+  const isVerifiedAdmin = Boolean(user?.isAdminVerified);
+
+  // Trigger Google-only login modal automatically when unauthenticated or awaiting admin step-up
+  useEffect(() => {
+    if (loading) return;
+    if (!user || user.pendingAdminVerify) {
+      openLoginModal('/admin');
+    }
+  }, [loading, user, openLoginModal]);
+
   const loadOverview = useCallback(async () => {
-    if (!token || user?.role !== 'admin') return;
+    if (!isVerifiedAdmin) return;
     setFetching(true);
     setFetchError(null);
     try {
       const res = await fetch('/api/admin/overview', {
-        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
       });
       const json = await res.json();
       if (!res.ok) {
@@ -63,22 +76,20 @@ export function AdminDashboardPage() {
     } finally {
       setFetching(false);
     }
-  }, [token, user?.role]);
+  }, [isVerifiedAdmin]);
 
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
 
   async function handleStatusChange(id: number, status: InquiryStatus) {
-    if (!token) return;
+    if (!isVerifiedAdmin) return;
     setUpdatingId(id);
     try {
       const res = await fetch(`/api/admin/inquiries/${id}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ status }),
       });
       const json = await res.json();
@@ -129,7 +140,7 @@ export function AdminDashboardPage() {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return list;
     return list.filter((u) =>
-      [u.name, u.email || '', u.phone || '', u.auth_provider, u.role]
+      [u.name, u.email, u.auth_provider, u.role]
         .join(' ')
         .toLowerCase()
         .includes(term),
@@ -139,12 +150,46 @@ export function AdminDashboardPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
-        <p className="text-base font-medium text-slate-700">Checking administrator session…</p>
+        <p className="text-base font-medium text-slate-700">Verifying session…</p>
       </div>
     );
   }
 
-  if (!user || user.role !== 'admin') {
+  // Gate 1: Signed in as standard (non-admin) Google user -> hard deny
+  if (user && !user.pendingAdminVerify && !user.isAdminVerified) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 sm:px-6">
+        <div className="rounded-3xl border border-red-200 bg-white p-8 text-center shadow-sm">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-50 text-red-700">
+            <ShieldAlert className="h-7 w-7" />
+          </span>
+          <h1 className="mt-5 text-2xl font-bold text-ink sm:text-3xl">Access Restricted</h1>
+          <p className="mt-3 text-[15px] text-slate-700">
+            Signed in as <span className="font-semibold text-ink">{user.email}</span>. Administrator
+            privileges are not assigned to this account.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              to="/"
+              className="inline-flex h-12 items-center rounded-xl bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
+            >
+              Return Home
+            </Link>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="inline-flex h-12 items-center rounded-xl border border-line bg-white px-6 text-sm font-semibold text-ink transition hover:border-red-300 hover:text-red-700"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Gate 2: Unauthenticated OR Google admin verified awaiting password step
+  if (!isVerifiedAdmin) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 sm:px-6">
         <div className="rounded-3xl border border-line bg-white p-8 text-center shadow-sm">
@@ -152,22 +197,22 @@ export function AdminDashboardPage() {
             <Lock className="h-7 w-7" />
           </span>
           <h1 className="mt-5 text-2xl font-bold text-ink sm:text-3xl">
-            Protected Admin Dashboard
+            Protected Admin Portal
           </h1>
           <p className="mt-3 text-[15px] text-slate-700">
-            {user
-              ? `Signed in as ${user.email || user.phone || user.name} (${user.role}). Administrator privileges for rkbrush247@gmail.com are required.`
-              : 'Sign in with the administrator account (rkbrush247@gmail.com) to manage quotes, user logins, and security audit logs.'}
+            {user?.pendingAdminVerify
+              ? 'Your Google administrator email is verified. Complete the second-step administrator password check to open the dashboard.'
+              : 'Sign in with Google to continue. Administrator access requires an authorized Google account and password verification.'}
           </p>
 
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() => openLoginModal('admin')}
+              onClick={() => openLoginModal('/admin')}
               className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-hover"
             >
               <ShieldCheck className="h-4 w-4" />
-              Open Admin Login
+              {user?.pendingAdminVerify ? 'Enter Admin Password' : 'Sign in with Google'}
             </button>
             <Link
               to="/"
@@ -187,13 +232,13 @@ export function AdminDashboardPage() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 sm:px-6">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand">
-              <ShieldCheck className="h-3.5 w-3.5" /> Administrator Console
+              <ShieldCheck className="h-3.5 w-3.5" /> Verified Administrator Session
             </span>
             <h1 className="mt-2.5 text-3xl font-bold text-ink">
-              RK Brush Works — Operations Dashboard
+              RK Brush Works — Operations &amp; User Dashboard
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-700">
-              Signed in as <span className="font-semibold text-ink">{user.email}</span> ·{' '}
+              Signed in as <span className="font-semibold text-ink">{user?.email}</span> ·{' '}
               {CATALOG_BRUSHES.length} catalog brushes across {INDUSTRIES.length} industries
             </p>
           </div>
@@ -216,7 +261,7 @@ export function AdminDashboardPage() {
             </Link>
             <button
               type="button"
-              onClick={logout}
+              onClick={() => void logout()}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 transition hover:bg-red-100"
             >
               <LogOut className="h-4 w-4" /> Sign Out
@@ -236,34 +281,31 @@ export function AdminDashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
-              label: 'New Quote Requests',
-              value: data?.stats.newInquiries ?? 0,
-              sub: `${data?.stats.totalInquiries ?? 0} total inquiries`,
-              icon: FileText,
-            },
-            {
-              label: 'Registered Users',
+              label: 'Total Registered Users',
               value: data?.stats.totalUsers ?? 0,
               sub: `${data?.stats.newUsers7d ?? 0} joined last 7 days`,
               icon: Users,
             },
             {
-              label: 'Successful Logins',
-              value: data?.stats.successfulLogins ?? 0,
-              sub: `${data?.stats.failedLogins ?? 0} failed attempts logged`,
-              icon: Activity,
+              label: 'Google-Linked Accounts',
+              value: data?.stats.googleLinkedUsers ?? 0,
+              sub: 'Verified Google OAuth links',
+              icon: CheckCircle2,
             },
             {
-              label: 'In Review / Quoted',
-              value: (data?.stats.inReviewInquiries ?? 0) + (data?.stats.quotedInquiries ?? 0),
-              sub: `${data?.stats.quotedInquiries ?? 0} quoted`,
-              icon: ShieldCheck,
+              label: 'Active Logged-In Users',
+              value: data?.stats.activeLoggedInUsers ?? 0,
+              sub: `${data?.stats.activeSessions ?? 0} active non-expired DB sessions`,
+              icon: UserCheck,
+            },
+            {
+              label: 'Quote Inquiries',
+              value: data?.stats.totalInquiries ?? 0,
+              sub: `${data?.stats.newInquiries ?? 0} new · ${data?.stats.quotedInquiries ?? 0} quoted`,
+              icon: FileText,
             },
           ].map(({ label, value, sub, icon: Icon }) => (
-            <div
-              key={label}
-              className="rounded-2xl border border-line bg-white p-5 shadow-sm"
-            >
+            <div key={label} className="rounded-2xl border border-line bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-slate-700">{label}</span>
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -283,8 +325,8 @@ export function AdminDashboardPage() {
           </span>
           {[
             ['Home', '/'],
-            ['Products (67)', '/products'],
-            ['Industries (24)', '/industries'],
+            [`Products (${CATALOG_BRUSHES.length})`, '/products'],
+            [`Industries (${INDUSTRIES.length})`, '/industries'],
             ['Applications', '/applications'],
             ['Compare', '/compare'],
             ['About', '/about'],
@@ -306,12 +348,12 @@ export function AdminDashboardPage() {
             <div className="flex flex-wrap gap-2">
               {[
                 {
-                  id: 'inquiries' as const,
-                  label: `Quotes & Inquiries (${data?.inquiries.length ?? 0})`,
+                  id: 'users' as const,
+                  label: `Users & Sessions (${data?.users.length ?? 0})`,
                 },
                 {
-                  id: 'users' as const,
-                  label: `Users & Signups (${data?.users.length ?? 0})`,
+                  id: 'inquiries' as const,
+                  label: `Quotes & Inquiries (${data?.inquiries.length ?? 0})`,
                 },
                 {
                   id: 'audit' as const,
@@ -362,6 +404,87 @@ export function AdminDashboardPage() {
               )}
             </div>
           </div>
+
+          {tab === 'users' && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[840px] text-left text-sm">
+                <thead className="bg-surface text-xs uppercase tracking-wider text-slate-700">
+                  <tr>
+                    <th className="px-5 py-3.5">User</th>
+                    <th className="px-5 py-3.5">Email</th>
+                    <th className="px-5 py-3.5">OAuth Linked</th>
+                    <th className="px-5 py-3.5">Session</th>
+                    <th className="px-5 py-3.5">Role</th>
+                    <th className="px-5 py-3.5">Logins / Last Seen</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-5 py-12 text-center text-slate-600">
+                        No registered users recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredUsers.map((u) => (
+                      <tr key={u.id} className="hover:bg-surface/70">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2.5">
+                            {u.avatar_url ? (
+                              <img
+                                src={u.avatar_url}
+                                alt=""
+                                className="h-8 w-8 rounded-full border border-line object-cover"
+                              />
+                            ) : (
+                              <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">
+                                {u.name.slice(0, 1).toUpperCase()}
+                              </span>
+                            )}
+                            <span className="font-semibold text-ink">{u.name}</span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 font-medium text-slate-700">{u.email}</td>
+                        <td className="px-5 py-4">
+                          <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-semibold uppercase text-ink">
+                            {u.auth_provider || 'google'}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          {u.active_sessions > 0 ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                              <Activity className="h-3 w-3" /> Active ({u.active_sessions})
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                              Signed out
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-4">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${
+                              u.role === 'admin'
+                                ? 'bg-brand text-white'
+                                : 'bg-brand-soft text-brand'
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-xs font-medium text-slate-700">
+                          <div className="font-semibold text-ink">{u.login_count} sign-ins</div>
+                          <div className="text-slate-600">
+                            {formatDate(u.last_login_at || u.created_at)}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {tab === 'inquiries' && (
             <div className="overflow-x-auto">
@@ -449,69 +572,15 @@ export function AdminDashboardPage() {
             </div>
           )}
 
-          {tab === 'users' && (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
-                <thead className="bg-surface text-xs uppercase tracking-wider text-slate-700">
-                  <tr>
-                    <th className="px-5 py-3.5">User</th>
-                    <th className="px-5 py-3.5">Email / Phone</th>
-                    <th className="px-5 py-3.5">Provider</th>
-                    <th className="px-5 py-3.5">Role</th>
-                    <th className="px-5 py-3.5">Last Login</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {filteredUsers.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-5 py-12 text-center text-slate-600">
-                        No users recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredUsers.map((u) => (
-                      <tr key={u.id} className="hover:bg-surface/70">
-                        <td className="px-5 py-4 font-semibold text-ink">{u.name}</td>
-                        <td className="px-5 py-4 text-slate-700">
-                          {u.email && <div>{u.email}</div>}
-                          {u.phone && <div>{u.phone}</div>}
-                        </td>
-                        <td className="px-5 py-4">
-                          <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-semibold uppercase text-ink">
-                            {u.auth_provider}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4">
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${
-                              u.role === 'admin'
-                                ? 'bg-brand text-white'
-                                : 'bg-brand-soft text-brand'
-                            }`}
-                          >
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="px-5 py-4 text-xs font-medium text-slate-700">
-                          {formatDate(u.last_login_at || u.created_at)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
-
           {tab === 'audit' && (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="bg-surface text-xs uppercase tracking-wider text-slate-700">
                   <tr>
                     <th className="px-5 py-3.5">Timestamp</th>
                     <th className="px-5 py-3.5">Identifier</th>
-                    <th className="px-5 py-3.5">Provider</th>
-                    <th className="px-5 py-3.5">Outcome</th>
+                    <th className="px-5 py-3.5">Provider / Outcome</th>
+                    <th className="px-5 py-3.5">Status</th>
                     <th className="px-5 py-3.5">IP Address</th>
                   </tr>
                 </thead>
@@ -528,11 +597,9 @@ export function AdminDashboardPage() {
                         <td className="px-5 py-3.5 text-xs font-medium text-slate-700">
                           {formatDate(log.created_at)}
                         </td>
-                        <td className="px-5 py-3.5 font-medium text-ink">
-                          {log.identifier}
-                        </td>
-                        <td className="px-5 py-3.5 text-xs font-semibold uppercase text-slate-700">
-                          {log.provider} ({log.role})
+                        <td className="px-5 py-3.5 font-medium text-ink">{log.identifier}</td>
+                        <td className="px-5 py-3.5 text-xs font-semibold text-slate-700">
+                          <span className="uppercase">{log.provider}</span> · {log.outcome}
                         </td>
                         <td className="px-5 py-3.5">
                           <span

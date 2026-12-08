@@ -88,7 +88,7 @@ export function SearchBar({
       role="search"
       className={`relative ${className}`}
     >
-      <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-600" />
       <input
         ref={inputRef}
         value={query}
@@ -105,7 +105,7 @@ export function SearchBar({
         }}
         aria-label="Search products"
         placeholder="Search brushes…"
-        className="h-11 w-full rounded-xl border border-line bg-surface pr-9 pl-10 text-sm text-ink outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15"
+        className="h-11 w-full rounded-xl border border-slate-300 bg-surface pr-9 pl-10 text-sm font-medium text-ink placeholder:font-normal placeholder:text-slate-500 outline-none transition focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/15"
       />
 
       {query && (
@@ -116,22 +116,22 @@ export function SearchBar({
             setQuery('');
             inputRef.current?.focus();
           }}
-          className="absolute top-1/2 right-2.5 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-400 transition hover:bg-white hover:text-ink"
+          className="absolute top-1/2 right-2.5 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-slate-600 transition hover:bg-white hover:text-ink"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       )}
 
       {open && (
-        <div className="absolute top-[52px] right-0 left-0 z-50 overflow-hidden rounded-2xl border border-line bg-white shadow-xl">
+        <div className="absolute top-[52px] right-0 left-0 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
           {query.trim() ? (
             matches.length === 0 ? (
               <div className="px-4 py-8 text-center">
-                <PackageSearch className="mx-auto h-8 w-8 text-slate-300" />
-                <p className="mt-2 text-sm text-slate-600">
+                <PackageSearch className="mx-auto h-8 w-8 text-slate-400" />
+                <p className="mt-2 text-sm font-medium text-ink">
                   No brushes match &ldquo;{query}&rdquo;.
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="mt-1 text-xs font-medium text-slate-600">
                   Try a material, industry or brush type.
                 </p>
               </div>
@@ -155,10 +155,10 @@ export function SearchBar({
                       className="h-11 w-11 shrink-0 rounded-lg bg-surface object-contain p-1"
                     />
                     <span className="min-w-0 text-sm">
-                      <span className="block truncate font-medium text-ink">
+                      <span className="block truncate font-semibold text-ink">
                         <HighlightText text={item.name} query={query} />
                       </span>
-                      <span className="block truncate text-xs text-slate-500">
+                      <span className="block truncate text-xs font-medium text-slate-600">
                         <HighlightText text={item.category} query={query} />
                       </span>
                     </span>
@@ -176,13 +176,13 @@ export function SearchBar({
           ) : (
             <div className="p-3">
               {recent.length === 0 ? (
-                <p className="px-1 py-2 text-xs text-slate-500">
+                <p className="px-1 py-2 text-xs font-medium text-slate-700">
                   Try &ldquo;nylon roller&rdquo;, &ldquo;wire wheel&rdquo; or &ldquo;conveyor&rdquo;.
                 </p>
               ) : (
                 <>
                   <div className="flex items-center justify-between px-1 pb-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
                       Recent searches
                     </p>
                     <button
@@ -191,7 +191,7 @@ export function SearchBar({
                         setRecent([]);
                         localStorage.removeItem(SEARCH_HISTORY_KEY);
                       }}
-                      className="text-[11px] text-slate-400 hover:text-brand"
+                      className="text-xs font-semibold text-slate-600 hover:text-brand"
                     >
                       Clear
                     </button>

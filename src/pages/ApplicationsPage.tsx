@@ -33,11 +33,11 @@ export function ApplicationsPage() {
               <span className="block font-medium text-ink transition group-hover:text-brand">
                 {name}
               </span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs font-medium text-slate-600">
                 {count} {count === 1 ? 'brush' : 'brushes'}
               </span>
             </span>
-            <ArrowRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-brand" />
+            <ArrowRight className="h-4 w-4 text-slate-500 transition-colors group-hover:text-brand" />
           </Link>
         ))}
       </div>

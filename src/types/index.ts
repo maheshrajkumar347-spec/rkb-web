@@ -117,11 +117,13 @@ export interface InquiryResult {
 export interface AuthUser {
   id: number;
   name: string;
-  email: string | null;
-  phone: string | null;
-  authProvider: 'google' | 'email' | 'phone' | 'admin';
+  email: string;
+  avatarUrl: string | null;
   role: 'user' | 'admin';
   isVerified: boolean;
+  pendingAdminVerify: boolean;
+  isAdminVerified: boolean;
+  loginCount: number;
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -131,11 +133,14 @@ export type InquiryStatus = 'new' | 'in_review' | 'quoted' | 'closed';
 export interface AdminUserRecord {
   id: number;
   name: string;
-  email: string | null;
-  phone: string | null;
+  email: string;
+  avatar_url: string | null;
   auth_provider: string;
+  providers: string[];
   role: 'user' | 'admin';
   is_verified: number;
+  login_count: number;
+  active_sessions: number;
   created_at: string;
   last_login_at: string | null;
 }
@@ -161,6 +166,7 @@ export interface AuditLogRecord {
   identifier: string;
   provider: string;
   role: string;
+  outcome: string;
   success: number;
   ip_address: string | null;
   created_at: string;
@@ -170,6 +176,9 @@ export interface AdminOverviewData {
   stats: {
     totalUsers: number;
     newUsers7d: number;
+    googleLinkedUsers: number;
+    activeSessions: number;
+    activeLoggedInUsers: number;
     totalInquiries: number;
     newInquiries: number;
     inReviewInquiries: number;

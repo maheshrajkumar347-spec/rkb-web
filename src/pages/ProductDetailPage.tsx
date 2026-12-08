@@ -110,7 +110,7 @@ function CustomCalculator({
       <h3 className="inline-flex items-center gap-2 font-semibold text-ink">
         <Ruler className="h-4 w-4 text-brand" /> Custom manufacturing calculator
       </h3>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm font-medium text-slate-600">
         Enter your dimensions in mm and we will pre-fill a specific quote request.
       </p>
 
@@ -226,7 +226,7 @@ async function downloadBrochure(product: Product) {
 function SpecRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid grid-cols-[140px_1fr] gap-4 border-b border-line py-3 text-sm last:border-b-0">
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="font-semibold text-slate-700">{label}</dt>
       <dd className="font-medium text-ink">{value}</dd>
     </div>
   );
@@ -286,7 +286,7 @@ export function ProductDetailPage() {
 
   return (
     <div className="bg-white pb-20 lg:pb-0">
-      <div className="mx-auto max-w-7xl px-4 pt-6 text-sm text-slate-500 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 pt-6 text-sm font-medium text-slate-600 sm:px-6">
         <Link to="/products" className="hover:text-brand">
           Catalogue
         </Link>{' '}
@@ -305,12 +305,12 @@ export function ProductDetailPage() {
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-brand-soft px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+            <span className="inline-flex items-center rounded-full bg-brand-soft px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-brand">
               {product.category}
             </span>
             <Link
               to={`/products?industry=${encodeURIComponent(product.industry)}`}
-              className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-600 transition hover:border-brand hover:text-brand"
+              className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold uppercase tracking-wide text-slate-700 transition hover:border-brand hover:text-brand"
             >
               {product.industry}
             </Link>

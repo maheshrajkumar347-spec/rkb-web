@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Brush, Mail, MessageCircle, Phone } from 'lucide-react';
-import { CATEGORIES } from '../../data/catalog';
+import { Mail, MessageCircle, Phone } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { CATEGORIES, IMAGES } from '../../data/catalog';
 import { gmailComposeUrl, SITE_CONFIG, whatsappUrl } from '../../data/site';
 
 const FOOTER_INDUSTRIES = [
@@ -15,24 +16,28 @@ const FOOTER_INDUSTRIES = [
 ] as const;
 
 export function Footer() {
+  const { user, openLoginModal } = useAuth();
+
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
-          <div className="flex items-center gap-2.5 font-heading font-bold text-ink">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white">
-              <Brush className="h-5 w-5" />
-            </span>
+          <div className="flex items-center gap-3 font-heading text-base font-bold text-ink">
+            <img
+              src={IMAGES.logo}
+              alt="RK Brush Works — ESTD 1970"
+              className="h-11 w-11 rounded-full border border-slate-200 object-cover"
+            />
             {SITE_CONFIG.name}
           </div>
-          <p className="mt-4 max-w-xs text-sm text-slate-600">
+          <p className="mt-4 max-w-xs text-sm font-medium text-slate-700">
             {SITE_CONFIG.tagline}. OEM, custom and bulk supply for industry across India.
           </p>
 
-          <div className="mt-5 space-y-2.5 text-sm">
+          <div className="mt-5 space-y-2.5 text-sm font-medium">
             <a
               href={SITE_CONFIG.phoneHref}
-              className="flex items-center gap-2 text-slate-600 transition hover:text-brand"
+              className="flex items-center gap-2 text-slate-700 transition hover:text-brand"
             >
               <Phone className="h-4 w-4 text-brand" />
               {SITE_CONFIG.phone}
@@ -41,7 +46,7 @@ export function Footer() {
               href={gmailComposeUrl('Brush enquiry')}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 text-slate-600 transition hover:text-brand"
+              className="flex items-center gap-2 text-slate-700 transition hover:text-brand"
             >
               <Mail className="h-4 w-4 text-brand" />
               {SITE_CONFIG.email}
@@ -50,7 +55,7 @@ export function Footer() {
               href={whatsappUrl('Hello RK Brush Works, I have an enquiry.')}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-2 text-slate-600 transition hover:text-brand"
+              className="flex items-center gap-2 text-slate-700 transition hover:text-brand"
             >
               <MessageCircle className="h-4 w-4 text-success" />
               WhatsApp ({SITE_CONFIG.phone})
@@ -59,8 +64,8 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="mb-4 text-sm font-semibold text-ink">Products</h4>
-          <ul className="space-y-2.5 text-sm text-slate-600">
+          <h4 className="mb-4 text-sm font-bold text-ink">Products</h4>
+          <ul className="space-y-2.5 text-sm font-medium text-slate-700">
             {CATEGORIES.map((cat) => (
               <li key={cat.id}>
                 <Link
@@ -75,8 +80,8 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="mb-4 text-sm font-semibold text-ink">Industries</h4>
-          <ul className="space-y-2.5 text-sm text-slate-600">
+          <h4 className="mb-4 text-sm font-bold text-ink">Industries</h4>
+          <ul className="space-y-2.5 text-sm font-medium text-slate-700">
             {FOOTER_INDUSTRIES.map((industry) => (
               <li key={industry}>
                 <Link
@@ -88,7 +93,7 @@ export function Footer() {
               </li>
             ))}
             <li>
-              <Link to="/industries" className="font-medium text-brand hover:underline">
+              <Link to="/industries" className="font-semibold text-brand hover:underline">
                 All industries →
               </Link>
             </li>
@@ -96,8 +101,8 @@ export function Footer() {
         </div>
 
         <div>
-          <h4 className="mb-4 text-sm font-semibold text-ink">Quick Links</h4>
-          <ul className="space-y-2.5 text-sm text-slate-600">
+          <h4 className="mb-4 text-sm font-bold text-ink">Quick Links</h4>
+          <ul className="space-y-2.5 text-sm font-medium text-slate-700">
             <li>
               <Link to="/" className="transition hover:text-brand">
                 Home
@@ -129,6 +134,21 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              {user?.isAdminVerified ? (
+                <Link to="/admin" className="transition hover:text-brand">
+                  Admin Portal
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => openLoginModal('/admin')}
+                  className="text-left transition hover:text-brand"
+                >
+                  Admin Portal
+                </button>
+              )}
+            </li>
+            <li>
               <Link to="/privacy" className="transition hover:text-brand">
                 Privacy Policy
               </Link>
@@ -142,7 +162,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-line py-5 text-center text-xs text-slate-500">
+      <div className="border-t border-line py-5 text-center text-xs font-medium text-slate-600">
         © {new Date().getFullYear()} {SITE_CONFIG.name}. All rights reserved.
       </div>
     </footer>

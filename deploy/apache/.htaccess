@@ -1,0 +1,36 @@
+# Hardened Apache configuration for RK Brush Works (dist/ web root)
+# Note: Also set "ServerTokens Prod" and "ServerSignature Off" in main Apache httpd.conf
+
+# Disable directory listing everywhere
+Options -Indexes -MultiViews
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Block hidden dotfiles & directories (.env, .git, .htaccess, .DS_Store), except .well-known
+  RewriteRule "(^|/)\.(?!well-known)" - [F,L]
+
+  # Block backup, dump, log, key, env, and archive folders
+  RewriteRule "^(backups?|dumps?|db[-_]?backups?|server|node_modules|drizzle|private)(/|$)" - [F,L]
+
+  # Block direct access to sensitive file extensions
+  RewriteRule "\.(env|sql|bak|backup|old|orig|tmp|swp|log|pem|key|crt|p12|zip|tar|gz|tgz|7z|rar)$" - [F,L]
+
+  # SPA routing fallback (skip /api if reverse-proxied in VirtualHost)
+  RewriteCond %{REQUEST_URI} !^/api/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ /index.html [L]
+</IfModule>
+
+<FilesMatch "(^\.|(\.(env|sql|bak|backup|old|orig|log|pem|key|crt|p12|zip|tar|gz|tgz|7z|rar)$))">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always unset X-Powered-By
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

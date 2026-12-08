@@ -125,7 +125,7 @@ export function HomePage() {
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-24">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-border bg-brand-soft px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-border bg-brand-soft px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-brand">
               <BadgeCheck className="h-3.5 w-3.5" />
               OEM · Custom · Bulk Supply
             </span>
@@ -168,7 +168,7 @@ export function HomePage() {
               ].map(([count, label]) => (
                 <div key={String(label)}>
                   <dt className="font-heading text-2xl font-bold text-brand">{count}</dt>
-                  <dd className="text-xs text-slate-500">{label}</dd>
+                  <dd className="text-xs font-medium text-slate-600">{label}</dd>
                 </div>
               ))}
             </dl>
@@ -253,14 +253,14 @@ export function HomePage() {
                   <Icon className="mt-1 h-5 w-5 shrink-0 text-brand" />
                   <div>
                     <h3 className="text-sm font-semibold text-ink">{title}</h3>
-                    <p className="text-sm text-slate-500">{desc}</p>
+                    <p className="text-sm leading-relaxed text-slate-700">{desc}</p>
                   </div>
                 </div>
               ))}
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-              <p className="inline-flex items-center gap-2 text-sm text-slate-500">
+              <p className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
                 <Factory className="h-4 w-4 text-brand" />
                 Domestic &amp; industrial brushes, made to order.
               </p>
@@ -304,9 +304,9 @@ export function HomePage() {
                     <h3 className="font-semibold leading-snug text-ink transition-colors group-hover:text-brand">
                       {category.id}
                     </h3>
-                    <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-brand" />
+                    <ArrowUpRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-600 transition-colors group-hover:text-brand" />
                   </div>
-                  <p className="mt-2 line-clamp-3 text-sm text-slate-500">{category.blurb}</p>
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-700">{category.blurb}</p>
                   <p className="mt-auto pt-3 text-xs font-semibold text-brand">
                     {getCategoryCount(category.id)} products
                   </p>
@@ -376,7 +376,7 @@ export function HomePage() {
                   <Icon className="h-5 w-5 text-brand" />
                 </span>
                 <h3 className="mt-4 text-[15px] font-semibold text-ink">{title}</h3>
-                <p className="mt-1 text-sm text-slate-500">{desc}</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">{desc}</p>
               </div>
             ))}
           </div>
@@ -403,7 +403,7 @@ export function HomePage() {
                 className="group relative min-h-[138px] overflow-hidden rounded-2xl border border-line bg-white p-5 transition-all duration-300 hover:border-brand hover:bg-brand-soft/60 hover:shadow-md"
               >
                 <h3 className="pr-6 font-semibold text-ink">{industry.name}</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs font-medium text-slate-600">
                   {industry.count} {industry.count === 1 ? 'brush' : 'brushes'}
                 </p>
                 <ul className="mt-3 max-h-0 space-y-1 text-xs text-slate-600 opacity-0 transition-all duration-300 group-hover:max-h-24 group-hover:opacity-100">
@@ -414,7 +414,7 @@ export function HomePage() {
                     </li>
                   ))}
                 </ul>
-                <ArrowRight className="absolute top-5 right-4 h-4 w-4 text-slate-300 transition-colors group-hover:text-brand" />
+                <ArrowRight className="absolute top-5 right-4 h-4 w-4 text-slate-500 transition-colors group-hover:text-brand" />
               </Link>
             ))}
           </div>

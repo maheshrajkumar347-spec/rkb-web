@@ -1,60 +1,55 @@
 import express from 'express';
-import { pool } from '../db.js';
-import { requireAdmin, requireAuth } from '../middleware/auth.js';
+import { desc, eq, sql } from 'drizzle-orm';
+import { db } from '../drizzle/db.js';
+import { loginAuditLogsTable, quotesInquiriesTable } from '../drizzle/schema.js';
+import { requireAuth, requireVerifiedAdmin } from '../middleware/auth.js';
+import { getAdminUserVisibilityMetrics } from '../services/auth.services.js';
+import { inquiryStatusBodySchema } from '../validators/auth-validator.js';
 
 const router = express.Router();
 
-router.use(requireAuth, requireAdmin);
+router.use(requireAuth, requireVerifiedAdmin);
 
 router.get('/overview', async (_req, res) => {
   try {
-    const [[userStats]] = await pool.query(
-      `SELECT
-         COUNT(*) AS totalUsers,
-         SUM(CASE WHEN created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS newUsers7d
-       FROM users`,
-    );
-    const [[quoteStats]] = await pool.query(
-      `SELECT
-         COUNT(*) AS totalInquiries,
-         SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS newInquiries,
-         SUM(CASE WHEN status = 'in_review' THEN 1 ELSE 0 END) AS inReviewInquiries,
-         SUM(CASE WHEN status = 'quoted' THEN 1 ELSE 0 END) AS quotedInquiries
-       FROM quotes_inquiries`,
-    );
-    const [[auditStats]] = await pool.query(
-      `SELECT
-         COUNT(*) AS totalLogins,
-         SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS successfulLogins,
-         SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) AS failedLogins
-       FROM login_audit_logs`,
-    );
+    const [
+      { userStats, users },
+      [quoteStats],
+      [auditStats],
+      inquiries,
+      auditLogs,
+    ] = await Promise.all([
+      getAdminUserVisibilityMetrics(),
+      db
+        .select({
+          totalInquiries: sql`COUNT(*)`,
+          newInquiries: sql`SUM(CASE WHEN ${quotesInquiriesTable.status} = 'new' THEN 1 ELSE 0 END)`,
+          inReviewInquiries: sql`SUM(CASE WHEN ${quotesInquiriesTable.status} = 'in_review' THEN 1 ELSE 0 END)`,
+          quotedInquiries: sql`SUM(CASE WHEN ${quotesInquiriesTable.status} = 'quoted' THEN 1 ELSE 0 END)`,
+        })
+        .from(quotesInquiriesTable),
+      db
+        .select({
+          totalLogins: sql`COUNT(*)`,
+          successfulLogins: sql`SUM(CASE WHEN ${loginAuditLogsTable.success} = 1 THEN 1 ELSE 0 END)`,
+          failedLogins: sql`SUM(CASE WHEN ${loginAuditLogsTable.success} = 0 THEN 1 ELSE 0 END)`,
+        })
+        .from(loginAuditLogsTable),
+      db
+        .select()
+        .from(quotesInquiriesTable)
+        .orderBy(desc(quotesInquiriesTable.createdAt))
+        .limit(200),
+      db
+        .select()
+        .from(loginAuditLogsTable)
+        .orderBy(desc(loginAuditLogsTable.createdAt))
+        .limit(150),
+    ]);
 
-    const [users] = await pool.query(
-      `SELECT id, name, email, phone, auth_provider, role, is_verified, created_at, last_login_at
-       FROM users
-       ORDER BY COALESCE(last_login_at, created_at) DESC
-       LIMIT 100`,
-    );
-
-    const [inquiries] = await pool.query(
-      `SELECT id, reference_id, name, company, email, phone_whatsapp, industry, product_name, required_quantity, specifications, status, created_at
-       FROM quotes_inquiries
-       ORDER BY created_at DESC
-       LIMIT 200`,
-    );
-
-    const [auditLogs] = await pool.query(
-      `SELECT id, user_id, identifier, provider, role, success, ip_address, created_at
-       FROM login_audit_logs
-       ORDER BY created_at DESC
-       LIMIT 150`,
-    );
-
-    res.json({
+    return res.json({
       stats: {
-        totalUsers: Number(userStats?.totalUsers || 0),
-        newUsers7d: Number(userStats?.newUsers7d || 0),
+        ...userStats,
         totalInquiries: Number(quoteStats?.totalInquiries || 0),
         newInquiries: Number(quoteStats?.newInquiries || 0),
         inReviewInquiries: Number(quoteStats?.inReviewInquiries || 0),
@@ -64,35 +59,58 @@ router.get('/overview', async (_req, res) => {
         failedLogins: Number(auditStats?.failedLogins || 0),
       },
       users,
-      inquiries,
-      auditLogs,
+      inquiries: inquiries.map((item) => ({
+        id: item.id,
+        reference_id: item.referenceId,
+        name: item.name,
+        company: item.company,
+        email: item.email,
+        phone_whatsapp: item.phoneWhatsapp,
+        industry: item.industry,
+        product_name: item.productName,
+        required_quantity: item.requiredQuantity,
+        specifications: item.specifications,
+        status: item.status,
+        created_at: item.createdAt,
+      })),
+      auditLogs: auditLogs.map((log) => ({
+        id: log.id,
+        user_id: log.userId,
+        identifier: log.identifier,
+        provider: log.provider,
+        role: log.role,
+        outcome: log.outcome,
+        success: log.success ? 1 : 0,
+        ip_address: log.ipAddress,
+        created_at: log.createdAt,
+      })),
     });
   } catch (err) {
-    console.error('Admin overview error:', err);
-    res.status(500).json({ error: 'Could not load admin dashboard data.' });
+    console.error('[ADMIN OVERVIEW ERROR]', err);
+    return res.status(500).json({ error: 'Could not load admin dashboard data.' });
   }
 });
 
 router.patch('/inquiries/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const status = String(req.body?.status || '').trim();
-  const allowed = new Set(['new', 'in_review', 'quoted', 'closed']);
+  const parsed = inquiryStatusBodySchema.safeParse(req.body);
 
-  if (!Number.isInteger(id) || id <= 0 || !allowed.has(status)) {
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
     return res.status(400).json({ error: 'Valid inquiry ID and status are required.' });
   }
 
   try {
-    const [result] = await pool.query(
-      'UPDATE quotes_inquiries SET status = ? WHERE id = ?',
-      [status, id],
-    );
+    const [result] = await db
+      .update(quotesInquiriesTable)
+      .set({ status: parsed.data.status })
+      .where(eq(quotesInquiriesTable.id, id));
+
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: 'Inquiry not found.' });
     }
-    return res.json({ ok: true, id, status });
+    return res.json({ ok: true, id, status: parsed.data.status });
   } catch (err) {
-    console.error('Update inquiry status error:', err);
+    console.error('[INQUIRY STATUS UPDATE ERROR]', err);
     return res.status(500).json({ error: 'Failed to update inquiry status.' });
   }
 });

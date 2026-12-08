@@ -1,56 +1,70 @@
-import jwt from 'jsonwebtoken';
-import { pool } from '../db.js';
+import { env } from '../config/env.js';
+import { getActiveSessionWithUser } from '../services/auth.services.js';
 
-const JWT_SECRET = process.env.JWT_SECRET;
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '12h';
-
-if (!JWT_SECRET) {
-  throw new Error('JWT_SECRET environment variable is required.');
+function extractSessionToken(req) {
+  const cookieToken = req.cookies?.[env.sessionCookieName];
+  if (cookieToken && typeof cookieToken === 'string') {
+    return cookieToken.trim();
+  }
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return '';
 }
 
-export function signSessionToken(user) {
-  return jwt.sign(
-    {
-      sub: user.id,
-      email: user.email || null,
-      phone: user.phone || null,
-      name: user.name,
-      role: user.role,
-      provider: user.auth_provider,
-    },
-    JWT_SECRET,
-    { expiresIn: JWT_EXPIRES_IN },
-  );
+export async function optionalAuth(req, _res, next) {
+  try {
+    const rawToken = extractSessionToken(req);
+    if (!rawToken) return next();
+    const record = await getActiveSessionWithUser(rawToken);
+    if (record) {
+      req.authToken = rawToken;
+      req.session = record.session;
+      req.user = record.user;
+    }
+  } catch (err) {
+    console.error('[AUTH CONTEXT ERROR]', err);
+  }
+  return next();
 }
 
 export async function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-
-  if (!token) {
-    return res.status(401).json({ error: 'Authentication required.' });
-  }
-
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    const [rows] = await pool.query(
-      'SELECT id, name, email, phone, auth_provider, role, is_verified, created_at, last_login_at FROM users WHERE id = ? LIMIT 1',
-      [decoded.sub],
-    );
-    const user = Array.isArray(rows) ? rows[0] : null;
-    if (!user) {
-      return res.status(401).json({ error: 'User session is no longer valid.' });
+    const rawToken = extractSessionToken(req);
+    if (!rawToken) {
+      return res.status(401).json({ error: 'Authentication required.' });
     }
-    req.user = user;
-    next();
-  } catch {
-    return res.status(401).json({ error: 'Invalid or expired session token.' });
+
+    const record = await getActiveSessionWithUser(rawToken);
+    if (!record) {
+      return res.status(401).json({ error: 'Session is invalid or expired. Please sign in with Google.' });
+    }
+
+    req.authToken = rawToken;
+    req.session = record.session;
+    req.user = record.user;
+    return next();
+  } catch (err) {
+    console.error('[REQUIRE AUTH ERROR]', err);
+    return res.status(500).json({ error: 'Authentication service unavailable.' });
   }
 }
 
-export function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Administrator access required.' });
+export function requireVerifiedAdmin(req, res, next) {
+  const email = req.user?.email?.trim().toLowerCase();
+  if (
+    !req.user ||
+    !req.session ||
+    email !== env.admin.email ||
+    req.session.role !== 'admin' ||
+    !req.session.adminVerified
+  ) {
+    return res.status(403).json({
+      error: 'Administrator verification required.',
+      pendingAdminVerify:
+        Boolean(req.user && email === env.admin.email && req.session?.pendingAdminVerify),
+    });
   }
-  next();
+  return next();
 }

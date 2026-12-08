@@ -1,89 +1,71 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
-  KeyRound,
   LoaderCircle,
   Lock,
-  Mail,
-  Phone,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useShop } from '../../context/ShopContext';
 import { IMAGES } from '../../data/catalog';
-import type { AuthUser } from '../../types';
-
-type AuthTab = 'google' | 'email' | 'phone' | 'admin';
-
-declare global {
-  interface Window {
-    google?: {
-      accounts?: {
-        id?: {
-          initialize: (cfg: {
-            client_id: string;
-            callback: (res: { credential?: string }) => void;
-          }) => void;
-          renderButton: (
-            el: HTMLElement,
-            opts: Record<string, string | number>,
-          ) => void;
-        };
-      };
-    };
-  }
-}
 
 const INPUT_CLASS =
   'h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-[15px] font-medium text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20';
 
+function GoogleGlyph() {
+  return (
+    <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
 export function AuthModal() {
   const {
-    loginModalOpen,
-    closeLoginModal,
-    initialModalTab,
+    user,
     config,
-    setSession,
+    loginModalOpen,
+    authNotice,
+    authError,
+    closeLoginModal,
+    startGoogleLogin,
+    verifyAdminPassword,
+    logout,
+    returnTo,
   } = useAuth();
   const { showToast } = useShop();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState<AuthTab>(initialModalTab);
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
 
-  // Email flow state
-  const [emailName, setEmailName] = useState('');
-  const [emailInput, setEmailInput] = useState('');
-  const [emailCodeSent, setEmailCodeSent] = useState(false);
-  const [emailCode, setEmailCode] = useState('');
-  const [emailPreviewOtp, setEmailPreviewOtp] = useState<string | null>(null);
-
-  // Phone flow state
-  const [phoneName, setPhoneName] = useState('');
-  const [phoneInput, setPhoneInput] = useState('');
-  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
-  const [phoneOtp, setPhoneOtp] = useState('');
-  const [phonePreviewOtp, setPhonePreviewOtp] = useState<string | null>(null);
-
-  // Admin flow state
-  const [adminEmail, setAdminEmail] = useState(config.adminEmail || 'rkbrush247@gmail.com');
-  const [adminPassword, setAdminPassword] = useState('');
-
-  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const isAdminStep = Boolean(user?.pendingAdminVerify && !user?.isAdminVerified);
 
   useEffect(() => {
     if (loginModalOpen) {
-      setTab(initialModalTab);
-      setError(null);
-      setNotice(null);
-      setAdminEmail(config.adminEmail || 'rkbrush247@gmail.com');
+      setLocalError(null);
+      setPassword('');
     }
-  }, [loginModalOpen, initialModalTab, config.adminEmail]);
+  }, [loginModalOpen, isAdminStep]);
 
   useEffect(() => {
     if (!loginModalOpen) return;
@@ -94,224 +76,31 @@ export function AuthModal() {
     return () => window.removeEventListener('keydown', onKey);
   }, [loginModalOpen, closeLoginModal]);
 
-  const handleSuccess = useCallback(
-    (token: string, user: AuthUser) => {
-      setSession(token, user);
-      closeLoginModal();
-      showToast(`Signed in as ${user.name}`, 'success');
-      if (user.role === 'admin') {
-        navigate('/admin');
-      }
-    },
-    [setSession, closeLoginModal, showToast, navigate],
-  );
+  if (!loginModalOpen) return null;
 
-  // Load Google Identity Services script when Google tab is open & GOOGLE_CLIENT_ID exists
-  useEffect(() => {
-    if (!loginModalOpen || tab !== 'google' || !config.googleClientId) return;
+  const displayError = localError || authError;
 
-    const initGoogleButton = () => {
-      const gsi = window.google?.accounts?.id;
-      if (!gsi || !googleBtnRef.current) return;
-      googleBtnRef.current.innerHTML = '';
-      gsi.initialize({
-        client_id: config.googleClientId,
-        callback: async (response: { credential?: string }) => {
-          if (!response.credential) {
-            setError('Google sign-in did not return a credential.');
-            return;
-          }
-          setBusy(true);
-          setError(null);
-          try {
-            const res = await fetch('/api/auth/google', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ credential: response.credential }),
-            });
-            const data = await res.json();
-            if (!res.ok) {
-              if (data.requiresPassword) {
-                setTab('admin');
-                setNotice(data.error);
-                return;
-              }
-              throw new Error(data.error || 'Google sign-in failed.');
-            }
-            handleSuccess(data.token, data.user);
-          } catch (err) {
-            setError(err instanceof Error ? err.message : 'Google sign-in failed.');
-          } finally {
-            setBusy(false);
-          }
-        },
-      });
-      gsi.renderButton(googleBtnRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: 340,
-        text: 'continue_with',
-      });
-    };
-
-    if (window.google?.accounts?.id) {
-      initGoogleButton();
+  async function handleAdminPasswordSubmit(e: FormEvent) {
+    e.preventDefault();
+    setLocalError(null);
+    if (!password) {
+      setLocalError('Please enter the administrator password.');
       return;
     }
 
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://accounts.google.com/gsi/client"]',
-    );
-    if (existing) {
-      existing.addEventListener('load', initGoogleButton);
-      return () => existing.removeEventListener('load', initGoogleButton);
-    }
-
-    const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
-    script.async = true;
-    script.defer = true;
-    script.onload = initGoogleButton;
-    document.head.appendChild(script);
-  }, [loginModalOpen, tab, config.googleClientId, handleSuccess]);
-
-  if (!loginModalOpen) return null;
-
-  async function handleEmailSend(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setNotice(null);
     setBusy(true);
-    try {
-      const res = await fetch('/api/auth/email/send-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: emailInput }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.requiresPassword) {
-          setAdminEmail(emailInput.trim().toLowerCase());
-          setTab('admin');
-          setNotice(data.error);
-          return;
-        }
-        throw new Error(data.error || 'Could not send verification code.');
-      }
-      setEmailCodeSent(true);
-      setEmailPreviewOtp(data.previewOtp || null);
-      setNotice(data.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Email request failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
+    const result = await verifyAdminPassword(password);
+    setBusy(false);
 
-  async function handleEmailVerify(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/auth/email/verify-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: emailInput,
-          name: emailName,
-          code: emailCode,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Verification failed.');
-      handleSuccess(data.token, data.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Verification failed.');
-    } finally {
-      setBusy(false);
+    if (!result.ok) {
+      setLocalError(result.error || 'Administrator password verification failed.');
+      return;
     }
-  }
 
-  async function handlePhoneSend(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/auth/phone/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: phoneInput }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not send OTP.');
-      setPhoneOtpSent(true);
-      setPhonePreviewOtp(data.previewOtp || null);
-      setNotice(data.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Phone OTP failed.');
-    } finally {
-      setBusy(false);
-    }
+    setPassword('');
+    showToast('Administrator session verified.', 'success');
+    navigate('/admin');
   }
-
-  async function handlePhoneVerify(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/auth/phone/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: phoneInput,
-          name: phoneName,
-          code: phoneOtp,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Invalid OTP.');
-      handleSuccess(data.token, data.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'OTP verification failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleAdminSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-    try {
-      const res = await fetch('/api/auth/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: adminEmail,
-          password: adminPassword,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Admin login failed.');
-      }
-      setAdminPassword('');
-      handleSuccess(data.token, data.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Admin login failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const tabs: { id: AuthTab; label: string }[] = [
-    { id: 'google', label: 'Google' },
-    { id: 'email', label: 'Email' },
-    { id: 'phone', label: 'Phone OTP' },
-    { id: 'admin', label: 'Admin' },
-  ];
 
   return (
     <div
@@ -345,314 +134,123 @@ export function AuthModal() {
               RK Brush Works
             </p>
             <h2 id="auth-modal-title" className="text-xl font-bold text-ink">
-              Sign in to your account
+              {isAdminStep ? 'Administrator Verification' : 'Sign in with Google'}
             </h2>
           </div>
         </div>
 
-        <div
-          role="tablist"
-          className="mt-5 grid grid-cols-4 gap-1.5 rounded-xl border border-line bg-surface p-1"
-        >
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              onClick={() => {
-                setTab(item.id);
-                setError(null);
-                setNotice(null);
-              }}
-              className={`h-9 rounded-lg text-xs font-semibold transition ${
-                tab === item.id
-                  ? 'bg-brand text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-white hover:text-ink'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {error && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 px-3.5 py-3 text-sm font-medium text-red-800">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-            <span>{error}</span>
+        {displayError && (
+          <div className="mt-5 flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{displayError}</span>
           </div>
         )}
 
-        {notice && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-brand-border bg-brand-soft px-3.5 py-3 text-sm font-medium text-ink">
+        {authNotice && !displayError && (
+          <div className="mt-5 flex items-start gap-2 rounded-xl border border-brand-border bg-brand-soft p-3 text-sm font-medium text-ink">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            <span>{notice}</span>
+            <span>{authNotice}</span>
           </div>
         )}
 
-        {tab === 'google' && (
-          <div className="mt-5 space-y-4">
-            <p className="text-sm text-slate-700">
-              Continue quickly with your verified Google account. Your session is verified on
-              our server and saved securely.
-            </p>
-
-            {config.googleClientId ? (
-              <div className="flex flex-col items-center rounded-xl border border-line bg-surface p-4">
-                <div ref={googleBtnRef} />
-                {busy && (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                    <LoaderCircle className="h-3.5 w-3.5 animate-spin text-brand" />
-                    Verifying Google credential…
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-                <p className="font-semibold">Google OAuth Client ID not configured yet</p>
-                <p className="mt-1 text-xs leading-relaxed text-amber-900">
-                  Add <code className="rounded bg-white px-1 py-0.5 font-mono">GOOGLE_CLIENT_ID</code>{' '}
-                  in <code className="rounded bg-white px-1 py-0.5 font-mono">server/.env</code>{' '}
-                  and restart the backend to enable one-click Google sign-in. You can use{' '}
-                  <strong>Email</strong>, <strong>Phone OTP</strong>, or <strong>Admin</strong>{' '}
-                  sign-in right now.
+        {isAdminStep && user ? (
+          <form onSubmit={handleAdminPasswordSubmit} className="mt-5 space-y-4">
+            <div className="flex items-center gap-3 rounded-xl border border-brand-border bg-brand-soft/70 px-3.5 py-3">
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  className="h-9 w-9 rounded-full border border-brand-border object-cover"
+                />
+              ) : (
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-white">
+                  <ShieldCheck className="h-4 w-4" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wide text-brand">
+                  Verified Google Identity
                 </p>
+                <p className="truncate text-sm font-semibold text-ink">{user.email}</p>
               </div>
-            )}
-          </div>
-        )}
-
-        {tab === 'email' && (
-          <div className="mt-5">
-            {!emailCodeSent ? (
-              <form onSubmit={handleEmailSend} className="space-y-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    Full Name (for new users)
-                  </label>
-                  <input
-                    value={emailName}
-                    onChange={(e) => setEmailName(e.target.value)}
-                    placeholder="e.g. Rajesh Sharma"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    Work Email *
-                  </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                    <input
-                      type="email"
-                      required
-                      value={emailInput}
-                      onChange={(e) => setEmailInput(e.target.value)}
-                      placeholder="you@company.com"
-                      className={`${INPUT_CLASS} pl-10`}
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
-                >
-                  {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                  Continue with Email
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleEmailVerify} className="space-y-3">
-                {emailPreviewOtp && (
-                  <div className="rounded-xl border border-slate-200 bg-surface px-3.5 py-2.5 text-xs text-slate-700">
-                    Verification code (preview mode):{' '}
-                    <span className="font-mono text-sm font-bold text-brand">
-                      {emailPreviewOtp}
-                    </span>
-                  </div>
-                )}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    Enter 6-digit verification code *
-                  </label>
-                  <input
-                    required
-                    inputMode="numeric"
-                    value={emailCode}
-                    onChange={(e) => setEmailCode(e.target.value)}
-                    placeholder="6-digit code"
-                    className={`${INPUT_CLASS} font-mono tracking-widest`}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmailCodeSent(false);
-                      setEmailCode('');
-                      setEmailPreviewOtp(null);
-                    }}
-                    className="h-12 rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 hover:border-brand hover:text-brand"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
-                  >
-                    {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Verify &amp; Sign In
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        )}
-
-        {tab === 'phone' && (
-          <div className="mt-5">
-            {!phoneOtpSent ? (
-              <form onSubmit={handlePhoneSend} className="space-y-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    Your Name (optional)
-                  </label>
-                  <input
-                    value={phoneName}
-                    onChange={(e) => setPhoneName(e.target.value)}
-                    placeholder="e.g. Mahesh Patel"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    Mobile / WhatsApp Number *
-                  </label>
-                  <div className="relative">
-                    <Phone className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                    <input
-                      type="tel"
-                      required
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className={`${INPUT_CLASS} pl-10`}
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
-                >
-                  {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                  Send OTP
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handlePhoneVerify} className="space-y-3">
-                {phonePreviewOtp && (
-                  <div className="rounded-xl border border-slate-200 bg-surface px-3.5 py-2.5 text-xs text-slate-700">
-                    SMS OTP (preview mode):{' '}
-                    <span className="font-mono text-sm font-bold text-brand">
-                      {phonePreviewOtp}
-                    </span>
-                  </div>
-                )}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                    Enter 6-digit OTP *
-                  </label>
-                  <input
-                    required
-                    inputMode="numeric"
-                    value={phoneOtp}
-                    onChange={(e) => setPhoneOtp(e.target.value)}
-                    placeholder="6-digit OTP"
-                    className={`${INPUT_CLASS} font-mono tracking-widest`}
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhoneOtpSent(false);
-                      setPhoneOtp('');
-                      setPhonePreviewOtp(null);
-                    }}
-                    className="h-12 rounded-xl border border-line px-4 text-sm font-semibold text-slate-700 hover:border-brand hover:text-brand"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
-                  >
-                    {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                    Verify OTP &amp; Sign In
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        )}
-
-        {tab === 'admin' && (
-          <form onSubmit={handleAdminSubmit} className="mt-5 space-y-3.5">
-            <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-medium text-slate-700">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-brand" />
-              <span>
-                Administrator portal for <strong>{config.adminEmail}</strong> (5 wrong
-                attempts trigger a 24-hour lockout).
-              </span>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                Admin Email *
-              </label>
-              <input
-                type="email"
-                required
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                className={INPUT_CLASS}
-              />
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-700">
-                Password *
+              <label
+                htmlFor="admin-verify-password"
+                className="mb-1.5 block text-sm font-semibold text-ink"
+              >
+                Administrator Password
               </label>
               <div className="relative">
-                <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-600" />
                 <input
+                  id="admin-verify-password"
                   type="password"
                   required
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
+                  autoFocus
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter administrator password"
                   className={`${INPUT_CLASS} pl-10`}
                 />
               </div>
+              <p className="mt-2 text-xs font-medium text-slate-600">
+                Two-step verification required: verified Google administrator account plus
+                administrator password. Five failed attempts trigger a 24-hour lockout.
+              </p>
             </div>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
-            >
-              {busy ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-              ) : (
-                <Lock className="h-4 w-4" />
-              )}
-              Sign In as Admin
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover disabled:opacity-60"
+              >
+                {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                Unlock Admin Panel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout();
+                  closeLoginModal();
+                }}
+                className="h-12 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-red-300 hover:text-red-700"
+              >
+                Cancel
+              </button>
+            </div>
           </form>
+        ) : (
+          <div className="mt-6 space-y-4">
+            <p className="text-sm leading-relaxed text-slate-700">
+              Sign in securely with your Google account to save inquiries and manage your RK Brush
+              Works profile.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => startGoogleLogin(returnTo)}
+              disabled={!config.googleConfigured}
+              className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 text-[15px] font-semibold text-ink shadow-sm transition hover:border-brand hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <GoogleGlyph />
+              Continue with Google
+            </button>
+
+            {!config.googleConfigured && (
+              <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                Google Sign-In is currently unavailable because OAuth is not configured on the
+                server.
+              </p>
+            )}
+
+            <p className="text-center text-xs font-medium text-slate-600">
+              Protected by Google OpenID Connect &amp; HTTP-only session cookies.
+            </p>
+          </div>
         )}
       </div>
     </div>

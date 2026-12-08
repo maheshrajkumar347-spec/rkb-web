@@ -156,7 +156,7 @@ export function ComparePage() {
         {products.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line bg-surface p-14 text-center">
             <p className="font-medium text-ink">No products selected yet</p>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm font-medium text-slate-600">
               Browse the catalogue and tap the compare icon on up to 4 products.
             </p>
             <Link
@@ -171,7 +171,7 @@ export function ComparePage() {
             <table className="w-full min-w-[680px] text-sm">
               <thead>
                 <tr className="bg-surface">
-                  <th className="w-44 p-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <th className="w-44 p-4 text-left text-xs font-bold uppercase tracking-wider text-slate-700">
                     Specification
                   </th>
                   {products.map((product) => (
@@ -183,7 +183,7 @@ export function ComparePage() {
                         type="button"
                         aria-label={`Remove ${product.name}`}
                         onClick={() => toggleCompare(product.slug)}
-                        className="no-print float-right grid h-7 w-7 place-items-center rounded-full text-slate-400 transition hover:bg-white hover:text-ink"
+                        className="no-print float-right grid h-7 w-7 place-items-center rounded-full text-slate-600 transition hover:bg-white hover:text-ink"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -214,7 +214,7 @@ export function ComparePage() {
                   const hasDifference = new Set(values).size > 1;
                   return (
                     <tr key={label} className="border-t border-line">
-                      <th className="bg-surface p-4 text-left font-medium text-slate-500">
+                      <th className="bg-surface p-4 text-left font-semibold text-ink">
                         {label}
                       </th>
                       {products.map((product, idx) => (

@@ -64,15 +64,15 @@ export function ContactPage() {
               >
                 {SITE_CONFIG.email}
               </a>
-              <span className="text-xs text-slate-300">|</span>
+              <span className="text-xs text-slate-400">|</span>
               <a
                 href={mailtoUrl('Brush enquiry')}
-                className="text-xs font-medium text-slate-500 hover:text-brand hover:underline"
+                className="text-xs font-semibold text-slate-700 hover:text-brand hover:underline"
               >
                 Default mail app
               </a>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-1 text-xs font-medium text-slate-600">
               Clicking email opens Gmail compose with a ready-to-send message.
             </p>
           </ContactCard>

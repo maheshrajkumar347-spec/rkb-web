@@ -13,8 +13,8 @@ interface QuickViewModalProps {
 function SpecRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex gap-2 text-sm leading-relaxed">
-      <span className="w-24 shrink-0 text-slate-400">{label}</span>
-      <span className="text-slate-700">{children}</span>
+      <span className="w-24 shrink-0 font-semibold text-slate-700">{label}</span>
+      <span className="font-medium text-ink">{children}</span>
     </div>
   );
 }
@@ -47,7 +47,7 @@ export function QuickViewModal({ product, open, onClose }: QuickViewModalProps) 
           type="button"
           onClick={onClose}
           aria-label="Close quick view"
-          className="absolute top-3.5 right-3.5 z-10 grid h-9 w-9 place-items-center rounded-full border border-line bg-white text-slate-500 transition hover:border-brand hover:text-brand"
+          className="absolute top-3.5 right-3.5 z-10 grid h-9 w-9 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 transition hover:border-brand hover:text-brand"
         >
           <X className="h-4 w-4" />
         </button>
@@ -63,13 +63,13 @@ export function QuickViewModal({ product, open, onClose }: QuickViewModalProps) 
           </div>
 
           <div className="flex flex-col p-6">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-brand">
+            <span className="text-xs font-bold uppercase tracking-wide text-brand">
               {product.category}
             </span>
             <h3 id={`quickview-${product.slug}`} className="mt-1 text-xl font-bold text-ink">
               {product.name}
             </h3>
-            <p className="mt-2 text-sm text-slate-600">{product.short}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700">{product.short}</p>
 
             <dl className="mt-4 space-y-2 border-t border-line pt-4">
               <SpecRow label="Material">{product.material.join(', ')}</SpecRow>

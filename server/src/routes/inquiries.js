@@ -1,49 +1,34 @@
 import express from 'express';
-import { pool } from '../db.js';
+import { db } from '../drizzle/db.js';
+import { quotesInquiriesTable } from '../drizzle/schema.js';
+import { inquiryCreateBodySchema } from '../validators/auth-validator.js';
 
 const router = express.Router();
 
 router.post('/', async (req, res) => {
-  const {
-    name = '',
-    company = '',
-    email = '',
-    phone = '',
-    industry = '',
-    product = '',
-    quantity = '',
-    message = '',
-  } = req.body || {};
-
-  const cleanName = String(name).trim();
-  const cleanEmail = String(email).trim().toLowerCase();
-  const cleanMessage = String(message).trim();
-
-  if (!cleanName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || !cleanMessage) {
+  const parsed = inquiryCreateBodySchema.safeParse(req.body);
+  if (!parsed.success) {
     return res.status(400).json({
-      error: 'Name, valid email address, and brush specifications are required.',
+      error: parsed.error.issues[0]?.message || 'Name, valid email address, and specifications are required.',
     });
   }
 
+  const data = parsed.data;
   const referenceId = `RKB-${Date.now().toString(36).toUpperCase()}`;
 
   try {
-    const [result] = await pool.query(
-      `INSERT INTO quotes_inquiries
-       (reference_id, name, company, email, phone_whatsapp, industry, product_name, required_quantity, specifications, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')`,
-      [
-        referenceId,
-        cleanName.slice(0, 160),
-        String(company).trim().slice(0, 160) || null,
-        cleanEmail.slice(0, 191),
-        String(phone).trim().slice(0, 40) || null,
-        String(industry).trim().slice(0, 120) || null,
-        String(product).trim().slice(0, 191) || null,
-        String(quantity).trim().slice(0, 120) || null,
-        cleanMessage,
-      ],
-    );
+    const [result] = await db.insert(quotesInquiriesTable).values({
+      referenceId,
+      name: data.name,
+      company: data.company || null,
+      email: data.email,
+      phoneWhatsapp: data.phone || null,
+      industry: data.industry || null,
+      productName: data.product || null,
+      requiredQuantity: data.quantity || null,
+      specifications: data.message,
+      status: 'new',
+    });
 
     return res.status(201).json({
       id: result.insertId,
@@ -51,7 +36,7 @@ router.post('/', async (req, res) => {
       submittedAt: new Date().toISOString(),
     });
   } catch (err) {
-    console.error('Inquiry insert error:', err);
+    console.error('[INQUIRY INSERT ERROR]', err);
     return res.status(500).json({ error: 'Failed to store quote inquiry.' });
   }
 });

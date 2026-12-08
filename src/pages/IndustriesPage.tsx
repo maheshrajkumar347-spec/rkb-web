@@ -74,7 +74,7 @@ export function IndustriesPage() {
                   <span>{industry.name}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-surface text-slate-500'
+                      isSelected ? 'bg-white/20 text-white' : 'bg-surface font-semibold text-slate-700'
                     }`}
                   >
                     {industry.count}
@@ -139,7 +139,7 @@ export function IndustriesPage() {
                   </span>
                 </div>
 
-                <p className="mt-2 text-sm text-slate-500">{industry.description}</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">{industry.description}</p>
 
                 <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
                   {industry.suggest.map((item) => (
@@ -160,7 +160,7 @@ export function IndustriesPage() {
                   </button>
                   <Link
                     to={`/products?industry=${encodeURIComponent(industry.name)}`}
-                    className="text-xs font-medium text-slate-500 hover:text-brand hover:underline"
+                    className="text-xs font-semibold text-slate-700 hover:text-brand hover:underline"
                   >
                     In catalogue →
                   </Link>

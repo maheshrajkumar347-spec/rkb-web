@@ -10,9 +10,9 @@ export function PrivacyPage() {
     <div className="bg-white">
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <h1 className="text-4xl font-bold text-ink">Privacy Policy</h1>
-        <p className="mt-3 text-slate-500">Last updated: {updated}</p>
+        <p className="mt-3 text-sm font-medium text-slate-600">Last updated: {updated}</p>
 
-        <div className="mt-8 space-y-6 leading-relaxed text-slate-600">
+        <div className="mt-8 space-y-6 text-base leading-relaxed text-slate-700">
           <p>
             RK Brush Works collects only the details you choose to send us through the enquiry,
             quote and contact forms on this website — your name, company, email, phone number,
