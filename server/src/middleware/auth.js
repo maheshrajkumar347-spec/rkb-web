@@ -1,8 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { pool } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_fallback_secret_change_me';
+const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '12h';
+
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required.');
+}
 
 export function signSessionToken(user) {
   return jwt.sign(
