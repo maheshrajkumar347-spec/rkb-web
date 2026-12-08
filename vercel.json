@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/(.*)",
+      "destination": "refreshing-harmony-production-04c9fba0.up.railway.app"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
